@@ -1,27 +1,377 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useParams } from "react-router-dom";
+import { useParams,useNavigate } from "react-router-dom";
+import Editor from "@monaco-editor/react";
+import { TabButton } from "../components/tabbtn";
+import { StrikeIndicator } from "../components/strikecomp";
+import { ProblemDescription } from "../components/ProblemDescription";
+import { SolutionsPanel } from "../components/solution";
+import { SubmissionResult } from "../components/sub";
+import { TestResults } from "../components/testresult";
+
+const styles = {
+  wrapper: {
+    height: "100vh",
+    display: "flex",
+    flexDirection: "column",
+    backgroundColor: "#0a0a0a",
+    color: "#e5e5e5",
+    fontFamily: "'Inter', system-ui, sans-serif",
+    overflow: "hidden",
+  },
+  navbar: {
+    backgroundColor: "#0f0f0f",
+    borderBottom: "1px solid #1a1a1a",
+    padding: "10px 12px",
+    flexShrink: 0,
+  },
+  navContent: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: "12px",
+  },
+  navLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    flexWrap: "wrap",
+  },
+  logoIcon: {
+    width: "20px",
+    height: "20px",
+    color: "rgb(36,207,166)",
+  },
+  problemTitle: {
+    fontSize: "16px",
+    fontWeight: 700,
+    color: "#e5e5e5",
+    margin: 0,
+  },
+  difficultyEasy: {
+    fontWeight: 600,
+    fontSize: "13px",
+    color: "rgb(36,207,166)",
+  },
+  difficultyMedium: {
+    fontWeight: 600,
+    fontSize: "13px",
+    color: "#f59e0b",
+  },
+  difficultyHard: {
+    fontWeight: 600,
+    fontSize: "13px",
+    color: "#ef4444",
+  },
+  navRight: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    flexWrap: "wrap",
+  },
+  navActions: {
+    display: "flex",
+    gap: "8px",
+  },
+  runBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "6px 12px",
+    backgroundColor: "#1f1f1f",
+    border: "1px solid #2a2a2a",
+    borderRadius: "8px",
+    color: "#e5e5e5",
+    fontSize: "13px",
+    fontWeight: 500,
+    cursor: "pointer",
+    transition: "all 0.2s ease",
+  },
+  submitBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "6px 12px",
+    backgroundColor: "rgb(36,207,166)",
+    border: "none",
+    borderRadius: "8px",
+    color: "#0a0a0a",
+    fontSize: "13px",
+    fontWeight: 600,
+    cursor: "pointer",
+    transition: "all 0.2s ease",
+    boxShadow: "0 0 20px rgba(36, 207, 166, 0.3)",
+  },
+  mainContent: {
+    flex: 1,
+    display: "flex",
+    overflow: "hidden",
+    flexDirection: "column",
+  },
+  leftPanel: {
+    width: "100%",
+    display: "flex",
+    flexDirection: "column",
+    minHeight: 0,
+    flex: 1,
+  },
+  rightPanel: {
+    width: "100%",
+    display: "flex",
+    flexDirection: "column",
+    minHeight: 0,
+    flex: 1,
+    borderTop: "1px solid #1a1a1a",
+  },
+  panelHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "8px 12px",
+    backgroundColor: "#0d0d0d",
+    borderBottom: "1px solid #1a1a1a",
+    flexShrink: 0,
+    gap: "8px",
+    flexWrap: "wrap",
+  },
+  tabGroup: {
+    display: "flex",
+    gap: "4px",
+    flexWrap: "wrap",
+  },
+  panelContent: {
+    flex: 1,
+    overflow: "hidden",
+  },
+  editorControls: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+  },
+  languageSelect: {
+    padding: "6px 10px",
+    backgroundColor: "#1f1f1f",
+    border: "1px solid #2a2a2a",
+    borderRadius: "6px",
+    color: "#e5e5e5",
+    fontSize: "12px",
+    fontFamily: "'JetBrains Mono', monospace",
+    cursor: "pointer",
+  },
+  resetBtn: {
+    padding: "6px",
+    backgroundColor: "transparent",
+    border: "none",
+    borderRadius: "6px",
+    color: "#666",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyState: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100%",
+    color: "#666",
+    fontSize: "13px",
+    padding: "20px",
+    textAlign: "center",
+  },
+  testResultPanel: {
+    height: "100%",
+    backgroundColor: "#0d0d0d",
+  },
+  loadingContainer: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100vh",
+    backgroundColor: "#0a0a0a",
+  },
+  loadingSpinner: {
+    width: "40px",
+    height: "40px",
+    border: "3px solid #1a1a1a",
+    borderTop: "3px solid rgb(36,207,166)",
+    borderRadius: "50%",
+    animation: "spin 1s linear infinite",
+  },
+};
+
+// Media query styles for larger screens
+const largeScreenStyles = {
+  navbar: {
+    padding: "12px 16px",
+  },
+  navContent: {
+    gap: "16px",
+  },
+  navLeft: {
+    gap: "16px",
+  },
+  logoIcon: {
+    width: "24px",
+    height: "24px",
+  },
+  problemTitle: {
+    fontSize: "18px",
+  },
+  difficultyEasy: {
+    fontSize: "14px",
+  },
+  difficultyMedium: {
+    fontSize: "14px",
+  },
+  difficultyHard: {
+    fontSize: "14px",
+  },
+  navRight: {
+    gap: "24px",
+  },
+  navActions: {
+    gap: "12px",
+  },
+  runBtn: {
+    gap: "8px",
+    padding: "8px 16px",
+    fontSize: "14px",
+  },
+  submitBtn: {
+    gap: "8px",
+    padding: "8px 16px",
+    fontSize: "14px",
+  },
+  mainContent: {
+    flexDirection: "row",
+  },
+  leftPanel: {
+    width: "50%",
+    borderRight: "1px solid #1a1a1a",
+    borderTop: "none",
+  },
+  rightPanel: {
+    width: "50%",
+    borderTop: "none",
+  },
+  panelHeader: {
+    padding: "8px 16px",
+    gap: "12px",
+  },
+  editorControls: {
+    gap: "8px",
+  },
+  languageSelect: {
+    padding: "6px 12px",
+    fontSize: "13px",
+  },
+  resetBtn: {
+    padding: "8px",
+  },
+  emptyState: {
+    fontSize: "14px",
+  },
+};
+
+const languageMap = {
+  "C++": "cpp",
+  "Python": "python",
+  "Java": "java",
+};
+
+const languageToMonaco = {
+  cpp: "cpp",
+  python: "python",
+  java: "java",
+};
+
+function LoadingSkeleton() {
+  return (
+    <div style={styles.loadingContainer}>
+      <style>
+        {`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}
+      </style>
+      <div style={styles.loadingSpinner}></div>
+    </div>
+  );
+}
+
+function ErrorState() {
+  return (
+    <div style={styles.loadingContainer}>
+      <div style={{ textAlign: "center", color: "#ef4444" }}>
+        <svg width="48" height="48" fill="currentColor" viewBox="0 0 24 24" style={{ margin: "0 auto 16px" }}>
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+        </svg>
+        <div style={{ fontSize: "18px", fontWeight: 600, marginBottom: "8px" }}>Problem Not Found</div>
+        <div style={{ fontSize: "14px", color: "#666" }}>The requested problem could not be loaded.</div>
+      </div>
+    </div>
+  );
+}
 
 export default function ProblemEditor() {
-    const { _pid } = useParams();
-    const problemId=_pid;
-    //console.log(problemId);
+  const { _pid } = useParams();
+  const problemId = _pid;
   const [problem, setProblem] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
-  const [selectedLanguage, setSelectedLanguage] = React.useState("C++");
+  const [selectedLanguage, setSelectedLanguage] = React.useState("cpp");
   const [code, setCode] = React.useState("");
-  const [activeTab, setActiveTab] = React.useState("description"); // description, solution, submissions
+  const [activeLeftTab, setActiveLeftTab] = React.useState("description");
+  const [activeRightTab, setActiveRightTab] = React.useState("code");
   const [runResults, setRunResults] = React.useState(null);
   const [submissionResult, setSubmissionResult] = React.useState(null);
   const [isRunning, setIsRunning] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [showResults, setShowResults] = React.useState(false);
+  const [strikes, setStrikes] = React.useState(0);
+  const [isLargeScreen, setIsLargeScreen] = React.useState(window.innerWidth >= 768);
+const  navigate=useNavigate();
+  React.useEffect(() => {
+    const handleResize = () => {
+      setIsLargeScreen(window.innerWidth >= 768);
+    };
 
-  
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const responsiveStyles = isLargeScreen ? {
+    wrapper: styles.wrapper,
+    navbar: { ...styles.navbar, ...largeScreenStyles.navbar },
+    navContent: { ...styles.navContent, ...largeScreenStyles.navContent },
+    navLeft: { ...styles.navLeft, ...largeScreenStyles.navLeft },
+    logoIcon: { ...styles.logoIcon, ...largeScreenStyles.logoIcon },
+    problemTitle: { ...styles.problemTitle, ...largeScreenStyles.problemTitle },
+    difficultyEasy: { ...styles.difficultyEasy, ...largeScreenStyles.difficultyEasy },
+    difficultyMedium: { ...styles.difficultyMedium, ...largeScreenStyles.difficultyMedium },
+    difficultyHard: { ...styles.difficultyHard, ...largeScreenStyles.difficultyHard },
+    navRight: { ...styles.navRight, ...largeScreenStyles.navRight },
+    navActions: { ...styles.navActions, ...largeScreenStyles.navActions },
+    runBtn: { ...styles.runBtn, ...largeScreenStyles.runBtn },
+    submitBtn: { ...styles.submitBtn, ...largeScreenStyles.submitBtn },
+    mainContent: { ...styles.mainContent, ...largeScreenStyles.mainContent },
+    leftPanel: { ...styles.leftPanel, ...largeScreenStyles.leftPanel },
+    rightPanel: { ...styles.rightPanel, ...largeScreenStyles.rightPanel },
+    panelHeader: { ...styles.panelHeader, ...largeScreenStyles.panelHeader },
+    editorControls: { ...styles.editorControls, ...largeScreenStyles.editorControls },
+    languageSelect: { ...styles.languageSelect, ...largeScreenStyles.languageSelect },
+    resetBtn: { ...styles.resetBtn, ...largeScreenStyles.resetBtn },
+    emptyState: { ...styles.emptyState, ...largeScreenStyles.emptyState },
+  } : styles;
+
   React.useEffect(() => {
     fetchProblem();
   }, [problemId]);
-
+  const handleBack=()=>{
+    navigate('/home');
+  }
   const fetchProblem = async () => {
     try {
       const response = await fetch(`http://localhost:2130/admin/getProblembyId/${problemId}`, {
@@ -33,14 +383,13 @@ export default function ProblemEditor() {
       });
       const data = await response.json();
       setProblem(data.id);
-      
-      // Set initial code from boilerplate
+
       if (data.id.BoilerPlate.length > 0) {
         const initialLang = data.id.BoilerPlate[0].language;
-        setSelectedLanguage(initialLang);
+        setSelectedLanguage(languageMap[initialLang] || "cpp");
         setCode(data.id.BoilerPlate[0].Boilercode);
       }
-      
+
       setLoading(false);
     } catch (error) {
       console.error("Error fetching problem:", error);
@@ -48,71 +397,93 @@ export default function ProblemEditor() {
     }
   };
 
-  // Handle language change
   const handleLanguageChange = (language) => {
     setSelectedLanguage(language);
-    const boilerplate = problem.BoilerPlate.find(bp => bp.language === language);
+    const boilerplate = problem.BoilerPlate.find(bp => languageMap[bp.language] === language);
     if (boilerplate) {
       setCode(boilerplate.Boilercode);
     }
   };
 
-  // Run code
   const handleRun = async () => {
     setIsRunning(true);
-    setShowResults(true);
-    setActiveTab("testcases");
-    
+    setActiveRightTab("testresult");
+
     try {
       const response = await fetch(`http://localhost:2130/submission/run/${problemId}`, {
         method: "POST",
         credentials: 'include',
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           code: code,
-          language: selectedLanguage.toLowerCase(),
+          language: selectedLanguage,
         }),
       });
-      
+
       const data = await response.json();
       setRunResults(data);
     } catch (error) {
       console.error("Error running code:", error);
-      setRunResults({ error: "Failed to run code" });
+      setRunResults({ error: "Failed to run code. Please try again." });
     } finally {
       setIsRunning(false);
     }
   };
 
-  // Submit code
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    setShowResults(true);
-    setActiveTab("submission");
-    
+    setActiveLeftTab("submissions");
+
     try {
       const response = await fetch(`http://localhost:2130/submission/submit/${problemId}`, {
         method: "POST",
         credentials: 'include',
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           code: code,
-          language: selectedLanguage.toLowerCase(),
-          userId: "690ef0688170ee5c2bcda5e7", // Replace with actual user ID
+          language: selectedLanguage,
+          userId: "690ef0688170ee5c2bcda5e7",
         }),
       });
-      
+
       const data = await response.json();
+
+      if (data.status !== "Accepted") {
+        setStrikes(prev => Math.min(prev + 1, 3));
+      }
+
       setSubmissionResult(data);
     } catch (error) {
       console.error("Error submitting code:", error);
-      setSubmissionResult({ error: "Failed to submit code" });
+      setSubmissionResult({ 
+        status: "Error",
+        testCasesPassed: 0,
+        totalTestCases: problem?.hiddenTestCases?.length || 0,
+        errorMessage: "Failed to submit code. Please try again."
+      });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleReset = () => {
+    handleLanguageChange(selectedLanguage);
+  };
+
+  const getDifficultyStyle = (difficulty) => {
+    switch (difficulty) {
+      case "Easy":
+        return responsiveStyles.difficultyEasy;
+      case "Medium":
+        return responsiveStyles.difficultyMedium;
+      case "Hard":
+        return responsiveStyles.difficultyHard;
+      default:
+        return { color: "#666" };
     }
   };
 
@@ -124,614 +495,289 @@ export default function ProblemEditor() {
     return <ErrorState />;
   }
 
-  const getDifficultyColor = (difficulty) => {
-    switch(difficulty) {
-      case "Easy": return "#34c759";
-      case "Medium": return "#ff9500";
-      case "Hard": return "#ff3b30";
-      default: return "#999";
-    }
-  };
-
   return (
-    <div style={styles.wrapper}>
-      <style>{`
-        textarea:focus { outline: none; }
-        @media (max-width: 1024px) {
-          .split-view { flex-direction: column !important; }
-          .left-panel, .right-panel { width: 100% !important; }
-        }
-      `}</style>
+    <div style={responsiveStyles.wrapper}>
+      {/* Navbar */}
+      <nav style={responsiveStyles.navbar}>
+        <div style={responsiveStyles.navContent}>
+          <div style={responsiveStyles.navLeft}>
+          <motion.button
+                style={{
+                  ...responsiveStyles.runBtn,
+                  opacity: isRunning ? 0.5 : 1,
+                  cursor: isRunning ? "not-allowed" : "pointer",
+                }}
+                whileHover={{ scale: 1.02, backgroundColor: "#2a2a2a" }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleBack}
+                disabled={isRunning}
+              >
+                <svg
+  width={isLargeScreen ? "16" : "14"}
+  height={isLargeScreen ? "16" : "14"}
+  fill="currentColor"
+  viewBox="0 0 24 24"
+>
+  <path d="M15 19V5l-11 7z" />
+</svg>
 
-      {/* Main Split View */}
-      <div style={styles.splitView} className="split-view">
-        
-        {/* LEFT PANEL - Problem Description */}
-        <div style={styles.leftPanel} className="left-panel">
-          <div style={styles.panelHeader}>
-            <TabButton text="Description" active={activeTab === "description"} onClick={() => setActiveTab("description")} />
-            <TabButton text="Solution" active={activeTab === "solution"} onClick={() => setActiveTab("solution")} />
-            <TabButton text="Submissions" active={activeTab === "submissions"} onClick={() => setActiveTab("submissions")} />
+                {isRunning ? "Backing..." : "Back"}
+              </motion.button>
+            <div style={{ display: "flex", alignItems: "center", gap: isLargeScreen ? "8px" : "6px" }}>
+              <svg style={responsiveStyles.logoIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+              </svg>
+              <h1 style={responsiveStyles.problemTitle}>
+                {problem.id}. {problem.title}
+              </h1>
+            </div>
+            <span style={getDifficultyStyle(problem.difficulty)}>
+              {problem.difficulty}
+            </span>
+          </div>
+
+          <div style={responsiveStyles.navRight}>
+            <StrikeIndicator strikes={strikes} />
+
+            <div style={responsiveStyles.navActions}>
+              <motion.button
+                style={{
+                  ...responsiveStyles.runBtn,
+                  opacity: isRunning ? 0.5 : 1,
+                  cursor: isRunning ? "not-allowed" : "pointer",
+                }}
+                whileHover={{ scale: 1.02, backgroundColor: "#2a2a2a" }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleRun}
+                disabled={isRunning}
+              >
+                <svg width={isLargeScreen ? "16" : "14"} height={isLargeScreen ? "16" : "14"} fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                {isRunning ? "Running..." : "Run"}
+              </motion.button>
+
+              <motion.button
+                style={{
+                  ...responsiveStyles.submitBtn,
+                  opacity: isSubmitting ? 0.5 : 1,
+                  cursor: isSubmitting ? "not-allowed" : "pointer",
+                }}
+                whileHover={{ scale: 1.02, boxShadow: "0 0 30px rgba(36, 207, 166, 0.5)" }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+              >
+                <svg width={isLargeScreen ? "16" : "14"} height={isLargeScreen ? "16" : "14"} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+                {isSubmitting ? "Submitting..." : "Submit"}
+              </motion.button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <div style={responsiveStyles.mainContent}>
+        {/* Left Panel */}
+        <div style={responsiveStyles.leftPanel}>
+          <div style={responsiveStyles.panelHeader}>
+            <div style={styles.tabGroup}>
+              <TabButton
+                text="Description"
+                active={activeLeftTab === "description"}
+                onClick={() => setActiveLeftTab("description")}
+              />
+              <TabButton
+                text="Solutions"
+                active={activeLeftTab === "solution"}
+                onClick={() => setActiveLeftTab("solution")}
+              />
+              <TabButton
+                text="Submissions"
+                active={activeLeftTab === "submissions"}
+                onClick={() => setActiveLeftTab("submissions")}
+              />
+            </div>
           </div>
 
           <div style={styles.panelContent}>
             <AnimatePresence mode="wait">
-              {activeTab === "description" && (
-                <motion.div
+              {activeLeftTab === "description" && (
+                <ProblemDescription
                   key="description"
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  style={styles.descriptionTab}
-                >
-                  <h1 style={styles.problemTitle}>{problem.title}</h1>
-                  
-                  <div style={styles.metaInfo}>
-                    <span style={{...styles.difficulty, color: getDifficultyColor(problem.difficulty)}}>
-                      {problem.difficulty}
-                    </span>
-                    {problem.tags.map((tag, i) => (
-                      <span key={i} style={styles.tag}>{tag}</span>
-                    ))}
-                  </div>
-
-                  <div style={styles.description}>{problem.description}</div>
-
-                  <div style={styles.examplesSection}>
-                    <h3 style={styles.sectionTitle}>Examples:</h3>
-                    {problem.visibleTestCases.map((tc, i) => (
-                      <div key={i} style={styles.exampleCard}>
-                        <div style={styles.exampleLabel}>Example {i + 1}:</div>
-                        <div style={styles.exampleContent}>
-                          <div><strong>Input:</strong> {tc.input}</div>
-                          <div><strong>Output:</strong> {tc.output}</div>
-                          {tc.explanation && <div><strong>Explanation:</strong> {tc.explanation}</div>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div style={styles.complexitySection}>
-                    <h3 style={styles.sectionTitle}>Complexity:</h3>
-                    <div style={styles.complexityInfo}>
-                      <div>Time Complexity: <strong style={{color: "rgb(36,207,166)"}}>{problem.complexity.time}</strong></div>
-                      <div>Space Complexity: <strong style={{color: "rgb(36,207,166)"}}>{problem.complexity.space}</strong></div>
-                    </div>
-                  </div>
-                </motion.div>
+                  title={problem.title}
+                  difficulty={problem.difficulty}
+                  tags={problem.tags}
+                  description={problem.description}
+                  testCases={problem.visibleTestCases}
+                  complexity={problem.complexity}
+                />
               )}
 
-              {activeTab === "solution" && (
-                <motion.div
-                  key="solution"
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  style={styles.solutionTab}
-                >
-                  <h2 style={styles.sectionTitle}>Reference Solutions</h2>
-                  {problem.ReffSolution.map((sol, i) => (
-                    <div key={i} style={styles.solutionCard}>
-                      <div style={styles.solutionHeader}>{sol.language}</div>
-                      <pre style={styles.codeBlock}>{sol.Fullcode}</pre>
-                    </div>
-                  ))}
-                </motion.div>
+              {activeLeftTab === "solution" && (
+                <SolutionsPanel key="solution" solutions={problem.ReffSolution} />
               )}
 
-              {activeTab === "testcases" && showResults && (
-                <motion.div
-                  key="testcases"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  style={styles.resultsTab}
-                >
-                  <h2 style={styles.sectionTitle}>Test Results</h2>
-                  {runResults?.error ? (
-                    <div style={styles.errorBox}>{runResults.error}</div>
-                  ) : (
-                    runResults?.map((result, i) => (
-                      <TestCaseResult key={i} result={result} index={i} />
-                    ))
-                  )}
-                </motion.div>
-              )}
-
-              {activeTab === "submission" && submissionResult && (
-                <motion.div
+              {activeLeftTab === "submissions" && submissionResult && (
+                <SubmissionResult
                   key="submission"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  style={styles.resultsTab}
+                  result={submissionResult}
+                  strikes={strikes}
+                />
+              )}
+
+              {activeLeftTab === "submissions" && !submissionResult && (
+                <motion.div
+                  key="no-submission"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  style={responsiveStyles.emptyState}
                 >
-                  <SubmissionResult result={submissionResult} />
+                  No submissions yet. Submit your code to see results.
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         </div>
 
-        {/* RIGHT PANEL - Code Editor */}
-        <div style={styles.rightPanel} className="right-panel">
-          {/* Language Selector & Actions */}
-          <div style={styles.editorHeader}>
-            <select 
-              style={styles.languageSelector} 
-              value={selectedLanguage}
-              onChange={(e) => handleLanguageChange(e.target.value)}
-            >
-              {problem.BoilerPlate.map((bp, i) => (
-                <option key={i} value={bp.language}>{bp.language}</option>
-              ))}
-            </select>
-
-            <div style={styles.actionButtons}>
-              <motion.button
-                style={styles.resetBtn}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleLanguageChange(selectedLanguage)}
-              >
-                Reset Code
-              </motion.button>
+        {/* Right Panel */}
+        <div style={responsiveStyles.rightPanel}>
+          <div style={responsiveStyles.panelHeader}>
+            <div style={styles.tabGroup}>
+              <TabButton
+                text="Code"
+                active={activeRightTab === "code"}
+                onClick={() => setActiveRightTab("code")}
+              />
+              <TabButton
+                text="Test Result"
+                active={activeRightTab === "testresult"}
+                onClick={() => setActiveRightTab("testresult")}
+              />
             </div>
+
+            {activeRightTab === "code" && (
+              <div style={responsiveStyles.editorControls}>
+                <select
+                  value={selectedLanguage}
+                  onChange={(e) => handleLanguageChange(e.target.value)}
+                  style={responsiveStyles.languageSelect}
+                >
+                  {problem.BoilerPlate.map((bp, i) => (
+                    <option key={i} value={languageMap[bp.language]}>
+                      {bp.language}
+                    </option>
+                  ))}
+                </select>
+
+                <motion.button
+                  style={responsiveStyles.resetBtn}
+                  whileHover={{ scale: 1.05, backgroundColor: "#1f1f1f" }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handleReset}
+                  title="Reset Code"
+                >
+                  <svg width={isLargeScreen ? "16" : "14"} height={isLargeScreen ? "16" : "14"} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </motion.button>
+              </div>
+            )}
           </div>
 
-          {/* Code Editor */}
-          <textarea
-            style={styles.codeEditor}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            spellCheck={false}
-          />
+          <div style={styles.panelContent}>
+            <AnimatePresence mode="wait">
+              {activeRightTab === "code" && (
+                <motion.div
+                  key="code"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  style={{ height: "100%" }}
+                >
+                  <Editor
+                    height="100%"
+                    language={languageToMonaco[selectedLanguage]}
+                    value={code}
+                    onChange={(value) => setCode(value || "")}
+                    theme="leetcode-dark"
+                    beforeMount={(monaco) => {
+                      monaco.editor.defineTheme("leetcode-dark", {
+                        base: "vs-dark",
+                        inherit: true,
+                        rules: [
+                          { token: "comment", foreground: "6A9955" },
+                          { token: "string", foreground: "CE9178" },
+                          { token: "number", foreground: "B5CEA8" },
+                          { token: "keyword", foreground: "569CD6" },
+                          { token: "type", foreground: "4EC9B0" },
+                          { token: "function", foreground: "DCDCAA" },
+                          { token: "variable", foreground: "9CDCFE" },
+                          { token: "operator", foreground: "D4D4D4" },
+                        ],
+                        colors: {
+                          "editor.background": "#0a0a0a",
+                          "editor.foreground": "#D4D4D4",
+                          "editor.lineHighlightBackground": "#1a1a1a",
+                          "editor.selectionBackground": "#264F78",
+                          "editorCursor.foreground": "rgb(36,207,166)",
+                          "editorLineNumber.foreground": "#4a4a4a",
+                          "editorLineNumber.activeForeground": "#858585",
+                          "editorIndentGuide.background": "#2a2a2a",
+                          "editorIndentGuide.activeBackground": "#3a3a3a",
+                          "editor.wordHighlightBackground": "#575757",
+                          "editorBracketMatch.background": "#0a0a0a",
+                          "editorBracketMatch.border": "rgb(36,207,166)",
+                        },
+                      });
+                    }}
+                    options={{
+                      minimap: { enabled: isLargeScreen },
+                      fontSize: isLargeScreen ? 14 : 13,
+                      lineHeight: isLargeScreen ? 24 : 20,
+                      wordWrap: "on",
+                      automaticLayout: true,
+                      scrollBeyondLastLine: false,
+                      renderWhitespace: "selection",
+                      smoothScrolling: true,
+                      cursorBlinking: "smooth",
+                      cursorSmoothCaretAnimation: "on",
+                      padding: { top: isLargeScreen ? 16 : 12, bottom: isLargeScreen ? 16 : 12 },
+                      fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+                      fontLigatures: true,
+                      bracketPairColorization: { enabled: true },
+                      guides: {
+                        bracketPairs: true,
+                        indentation: true,
+                      },
+                    }}
+                  />
+                </motion.div>
+              )}
 
-          {/* Bottom Actions */}
-          <div style={styles.bottomActions}>
-            <motion.button
-              style={styles.runBtn}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleRun}
-              disabled={isRunning}
-            >
-              {isRunning ? "Running..." : "▶ Run"}
-            </motion.button>
-
-            <motion.button
-              style={styles.submitBtn}
-              whileHover={{ scale: 1.02, boxShadow: "0 0 20px rgba(36,207,166,0.4)" }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Submitting..." : "Submit"}
-            </motion.button>
+              {activeRightTab === "testresult" && (
+                <motion.div
+                  key="testresult"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  style={styles.testResultPanel}
+                >
+                  {runResults ? (
+                    <TestResults results={runResults} />
+                  ) : (
+                    <div style={responsiveStyles.emptyState}>
+                      Run your code to see test results
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-// Tab Button Component
-function TabButton({ text, active, onClick }) {
-  return (
-    <motion.button
-      style={{...styles.tabButton, ...(active ? styles.tabButtonActive : {})}}
-      whileHover={{ backgroundColor: "rgba(36,207,166,0.05)" }}
-      onClick={onClick}
-    >
-      {text}
-    </motion.button>
-  );
-}
-
-// Test Case Result Component
-function TestCaseResult({ result, index }) {
-  const isPassed = result.result === "Accepted";
-  
-  return (
-    <motion.div
-      style={{...styles.testCase, borderLeft: `4px solid ${isPassed ? "#34c759" : "#ff3b30"}`}}
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.1 }}
-    >
-      <div style={styles.testCaseHeader}>
-        <span style={{color: isPassed ? "#34c759" : "#ff3b30", fontWeight: 600}}>
-          {isPassed ? "✓ Passed" : "✗ Failed"}
-        </span>
-      </div>
-      <div style={styles.testCaseContent}>
-        <div><strong>Input:</strong> {result.input}</div>
-        <div><strong>Expected:</strong> {result.expected_output}</div>
-        <div><strong>Output:</strong> {result.stdout}</div>
-      </div>
-    </motion.div>
-  );
-}
-
-// Submission Result Component
-function SubmissionResult({ result }) {
-  const isAccepted = result.status === "Accepted";
-  
-  return (
-    <motion.div
-      style={styles.submissionCard}
-      initial={{ scale: 0.9, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-    >
-      <div style={{...styles.submissionStatus, color: isAccepted ? "#34c759" : "#ff3b30"}}>
-        {isAccepted ? "✓ Accepted" : "✗ " + result.status}
-      </div>
-      
-      <div style={styles.submissionStats}>
-        <div style={styles.statItem}>
-          <div style={styles.statLabel}>Test Cases Passed</div>
-          <div style={styles.statValue}>{result.testCasesPassed}/{result.totalTestCases}</div>
-        </div>
-        <div style={styles.statItem}>
-          <div style={styles.statLabel}>Runtime</div>
-          <div style={styles.statValue}>{result.time || 0} ms</div>
-        </div>
-        <div style={styles.statItem}>
-          <div style={styles.statLabel}>Memory</div>
-          <div style={styles.statValue}>{result.memory || 0} MB</div>
-        </div>
-      </div>
-
-      {result.errorMessage && (
-        <div style={styles.errorMessage}>{result.errorMessage}</div>
-      )}
-    </motion.div>
-  );
-}
-
-// Loading Skeleton
-function LoadingSkeleton() {
-  return (
-    <div style={styles.wrapper}>
-      <div style={{...styles.skeleton, height: "100vh"}}></div>
-    </div>
-  );
-}
-
-// Error State
-function ErrorState() {
-  return (
-    <div style={{...styles.wrapper, display: "flex", justifyContent: "center", alignItems: "center"}}>
-      <div style={{textAlign: "center"}}>
-        <div style={{fontSize: "48px", marginBottom: "20px"}}>⚠️</div>
-        <div style={{color: "#999"}}>Failed to load problem</div>
-      </div>
-    </div>
-  );
-}
-
-const styles = {
-  wrapper: {
-    minHeight: "100vh",
-    background: "#0D0D0D",
-    color: "white",
-    fontFamily: "monospace",
-  },
-
-  splitView: {
-    display: "flex",
-    height: "100vh",
-  },
-
-  leftPanel: {
-    width: "50%",
-    borderRight: "1px solid rgba(255,255,255,0.05)",
-    display: "flex",
-    flexDirection: "column",
-  },
-
-  rightPanel: {
-    width: "50%",
-    display: "flex",
-    flexDirection: "column",
-  },
-
-  panelHeader: {
-    display: "flex",
-    gap: "4px",
-    padding: "12px 20px",
-    borderBottom: "1px solid rgba(255,255,255,0.05)",
-    background: "rgba(255,255,255,0.02)",
-  },
-
-  tabButton: {
-    padding: "8px 16px",
-    background: "transparent",
-    border: "none",
-    color: "#999",
-    cursor: "pointer",
-    fontSize: "14px",
-    borderRadius: "6px",
-    transition: "all 0.2s ease",
-  },
-
-  tabButtonActive: {
-    color: "rgb(36,207,166)",
-    background: "rgba(36,207,166,0.1)",
-  },
-
-  panelContent: {
-    flex: 1,
-    overflowY: "auto",
-    padding: "24px",
-  },
-
-  descriptionTab: {
-    maxWidth: "700px",
-  },
-
-  problemTitle: {
-    fontSize: "28px",
-    fontWeight: 700,
-    marginBottom: "16px",
-  },
-
-  metaInfo: {
-    display: "flex",
-    gap: "12px",
-    marginBottom: "24px",
-    flexWrap: "wrap",
-  },
-
-  difficulty: {
-    fontWeight: 600,
-    fontSize: "14px",
-  },
-
-  tag: {
-    padding: "4px 12px",
-    background: "rgba(36,207,166,0.1)",
-    border: "1px solid rgba(36,207,166,0.2)",
-    borderRadius: "12px",
-    fontSize: "12px",
-    color: "rgb(36,207,166)",
-  },
-
-  description: {
-    fontSize: "15px",
-    lineHeight: "1.6",
-    color: "#ddd",
-    marginBottom: "24px",
-  },
-
-  examplesSection: {
-    marginBottom: "24px",
-  },
-
-  sectionTitle: {
-    fontSize: "18px",
-    fontWeight: 600,
-    marginBottom: "16px",
-    color: "rgb(36,207,166)",
-  },
-
-  exampleCard: {
-    background: "rgba(255,255,255,0.02)",
-    border: "1px solid rgba(255,255,255,0.05)",
-    borderRadius: "12px",
-    padding: "16px",
-    marginBottom: "12px",
-  },
-
-  exampleLabel: {
-    fontWeight: 600,
-    marginBottom: "8px",
-    color: "rgb(36,207,166)",
-  },
-
-  exampleContent: {
-    fontSize: "14px",
-    lineHeight: "1.8",
-    color: "#ddd",
-  },
-
-  complexitySection: {
-    marginTop: "24px",
-  },
-
-  complexityInfo: {
-    background: "rgba(255,255,255,0.02)",
-    border: "1px solid rgba(255,255,255,0.05)",
-    borderRadius: "12px",
-    padding: "16px",
-    fontSize: "14px",
-    lineHeight: "1.8",
-  },
-
-  solutionTab: {},
-
-  solutionCard: {
-    marginBottom: "20px",
-  },
-
-  solutionHeader: {
-    background: "rgba(36,207,166,0.1)",
-    padding: "12px 16px",
-    borderRadius: "8px 8px 0 0",
-    fontWeight: 600,
-    color: "rgb(36,207,166)",
-  },
-
-  codeBlock: {
-    background: "rgba(0,0,0,0.3)",
-    padding: "16px",
-    borderRadius: "0 0 8px 8px",
-    fontSize: "13px",
-    lineHeight: "1.6",
-    overflow: "auto",
-    color: "#ddd",
-  },
-
-  resultsTab: {},
-
-  testCase: {
-    background: "rgba(255,255,255,0.02)",
-    border: "1px solid rgba(255,255,255,0.05)",
-    borderRadius: "8px",
-    padding: "16px",
-    marginBottom: "12px",
-  },
-
-  testCaseHeader: {
-    marginBottom: "12px",
-    fontSize: "14px",
-  },
-
-  testCaseContent: {
-    fontSize: "13px",
-    lineHeight: "1.8",
-    color: "#ddd",
-  },
-
-  submissionCard: {
-    background: "rgba(255,255,255,0.02)",
-    border: "1px solid rgba(255,255,255,0.05)",
-    borderRadius: "12px",
-    padding: "24px",
-  },
-
-  submissionStatus: {
-    fontSize: "32px",
-    fontWeight: 700,
-    marginBottom: "24px",
-    textAlign: "center",
-  },
-
-  submissionStats: {
-    display: "grid",
-    gridTemplateColumns: "repeat(3, 1fr)",
-    gap: "16px",
-    marginTop: "20px",
-  },
-
-  statItem: {
-    textAlign: "center",
-    padding: "16px",
-    background: "rgba(255,255,255,0.02)",
-    borderRadius: "8px",
-  },
-
-  statLabel: {
-    fontSize: "12px",
-    color: "#999",
-    marginBottom: "8px",
-  },
-
-  statValue: {
-    fontSize: "20px",
-    fontWeight: 600,
-    color: "rgb(36,207,166)",
-  },
-
-  errorMessage: {
-    marginTop: "20px",
-    padding: "16px",
-    background: "rgba(255,59,48,0.1)",
-    border: "1px solid rgba(255,59,48,0.3)",
-    borderRadius: "8px",
-    color: "#ff3b30",
-  },
-
-  errorBox: {
-    padding: "20px",
-    background: "rgba(255,59,48,0.1)",
-    border: "1px solid rgba(255,59,48,0.3)",
-    borderRadius: "12px",
-    color: "#ff3b30",
-    textAlign: "center",
-  },
-
-  editorHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: "12px 20px",
-    borderBottom: "1px solid rgba(255,255,255,0.05)",
-    background: "rgba(255,255,255,0.02)",
-  },
-
-  languageSelector: {
-    padding: "8px 16px",
-    background: "rgba(255,255,255,0.05)",
-    border: "1px solid rgba(255,255,255,0.08)",
-    borderRadius: "8px",
-    color: "white",
-    fontSize: "14px",
-    cursor: "pointer",
-  },
-
-  actionButtons: {
-    display: "flex",
-    gap: "12px",
-  },
-
-  resetBtn: {
-    padding: "8px 16px",
-    background: "rgba(255,255,255,0.05)",
-    border: "1px solid rgba(255,255,255,0.08)",
-    borderRadius: "8px",
-    color: "white",
-    fontSize: "14px",
-    cursor: "pointer",
-    transition: "all 0.2s ease",
-  },
-
-  codeEditor: {
-    flex: 1,
-    padding: "20px",
-    background: "#0D0D0D",
-    border: "none",
-    color: "#ddd",
-    fontSize: "14px",
-    fontFamily: "monospace",
-    lineHeight: "1.6",
-    resize: "none",
-  },
-
-  bottomActions: {
-    display: "flex",
-    gap: "12px",
-    padding: "16px 20px",
-    borderTop: "1px solid rgba(255,255,255,0.05)",
-    background: "rgba(255,255,255,0.02)",
-  },
-
-  runBtn: {
-    flex: 1,
-    padding: "12px",
-    background: "rgba(255,255,255,0.05)",
-    border: "1px solid rgba(255,255,255,0.08)",
-    borderRadius: "8px",
-    color: "white",
-    fontSize: "15px",
-    fontWeight: 600,
-    cursor: "pointer",
-    transition: "all 0.2s ease",
-  },
-
-  submitBtn: {
-    flex: 1,
-    padding: "12px",
-    background: "rgb(36,207,166)",
-    border: "none",
-    borderRadius: "8px",
-    color: "#0D0D0D",
-    fontSize: "15px",
-    fontWeight: 600,
-    cursor: "pointer",
-    transition: "all 0.2s ease",
-  },
-
-  skeleton: {
-    background: "rgba(255,255,255,0.03)",
-    animation: "pulse 1.5s ease-in-out infinite",
-  },
-};

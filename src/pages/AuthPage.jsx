@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 export default function AuthPage({ onClose }) {
   const [isLogin, setIsLogin] = React.useState(true);
@@ -13,6 +14,7 @@ export default function AuthPage({ onClose }) {
   const [loading, setLoading] = React.useState(false);
   const [apiError, setApiError] = React.useState("");
   const [success, setSuccess] = React.useState("");
+  const navigate = useNavigate();
 
   // Validation Function
   const validateForm = () => {
@@ -82,15 +84,17 @@ export default function AuthPage({ onClose }) {
         isLogin ? "Login successful! 🎉" : "Account created successfully! 🎉"
       );
 
-    
+      console.log(response);
       localStorage.setItem("neat_user", JSON.stringify({
         name: formData.firstname || "User",
-        email: formData.email
+        email: formData.email,
+       ProblemSolved: response.data.user.ProblemSolved
       }));
-    
+  //  console.log(neat_user);
+      
      // console.log("stored:", localStorage.getItem("neat_user")); // ADD THIS
-    
-      window.location.href = "/home";
+       (response.data.user.role=="admin")? navigate('/admin'):navigate("/home")
+    //  window.location.href = "/home";
       // Reset form after 2 seconds
       setTimeout(() => {
         setFormData({ firstname: "", email: "", password: "" });

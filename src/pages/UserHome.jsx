@@ -9,33 +9,50 @@ export default function UserHome() {
   const [loading, setLoading] = React.useState(true);
   const [filter, setFilter] = React.useState("all");
   const [search, setSearch] = React.useState("");
-
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [hasMore, setHasMore] = React.useState(true);
   // 🔥 Check login on page load
+  const storedUser = localStorage.getItem("neat_user");
   React.useEffect(() => {
-    const storedUser = localStorage.getItem("neat_user");
-
+  
+     console.log(storedUser);
     if (!storedUser) {
       navigate("/auth"); // redirect if not logged in
       return;
     }
     setUser(JSON.parse(storedUser)); // set logged-in user
 
-    fetchProblems();
+    fetchProblems(1);
   }, []);
-
-  const fetchProblems = async () => {
+  const handleNextPage = () => {
+    if (hasMore) {
+      fetchProblems(currentPage + 1);
+    }
+  };
+  
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      fetchProblems(currentPage - 1);
+    }
+  };
+  const fetchProblems = async (page) => {
     try {
       const res = await axios.get(
-        "http://localhost:2130/admin/getAllProblem?page=1",
+        `http://localhost:2130/admin/getAllProblem?page=${page}`,
         {
           withCredentials: true,
         }
       );
   
-      console.log("Backend Response:", res.data);
+     // console.log("Backend Response:", res.data);
   
       const data = res.data.Probs;
-      console.log("Backend Response:", data);
+      if (data.length === 0) {
+        setHasMore(false);
+      } 
+     // console.log("Backend Response:", data);
+     else{
+      console.log(data);
       const transformed = data.map((item, index) => ({
         id: item._id || item.id,
         title: item.title,
@@ -50,8 +67,12 @@ export default function UserHome() {
             ? "attempted"
             : "unsolved",
       }));
-  
+          
       setProblems(transformed);
+      setCurrentPage(page);
+      setHasMore(data.length === 5);
+     }
+      //setProblems(transformed);
       setLoading(false);
     } catch (err) {
       console.error("401 ERROR =>", err.response?.data || err);
@@ -72,7 +93,7 @@ export default function UserHome() {
 
   // Stats (Solved + Attempted)
   const stats = {
-    solved: problems.filter((p) => p.status === "solved").length,
+    solved: storedUser.ProblemSolved,
     attempted: problems.filter((p) => p.status === "attempted").length,
     total: problems.length,
   };
@@ -174,6 +195,37 @@ export default function UserHome() {
           )}
         </div>
       </div>
+
+      {/* Pagination Controls */}
+<div style={styles.paginationContainer}>
+  <motion.button
+    onClick={handlePrevPage}
+    disabled={currentPage === 1}
+    style={{
+      ...styles.paginationBtn,
+      ...(currentPage === 1 ? styles.paginationBtnDisabled : {})
+    }}
+    whileHover={currentPage !== 1 ? { scale: 1.05 } : {}}
+  >
+    ← Previous
+  </motion.button>
+
+  <div style={styles.pageInfo}>
+    Page {currentPage}
+  </div>
+
+  <motion.button
+    onClick={handleNextPage}
+    disabled={!hasMore}
+    style={{
+      ...styles.paginationBtn,
+      ...(!hasMore ? styles.paginationBtnDisabled : {})
+    }}
+    whileHover={hasMore ? { scale: 1.05 } : {}}
+  >
+    Next →
+  </motion.button>
+</div>
     </div>
   );
 }
@@ -415,5 +467,39 @@ const styles = {
     padding: "40px",
     textAlign: "center",
     color: "#777",
+  },
+  paginationContainer: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: "20px",
+    marginTop: "30px",
+    paddingBottom: "40px",
+  },
+  
+  paginationBtn: {
+    padding: "10px 24px",
+    borderRadius: "8px",
+    background: "rgb(36,207,166)",
+    border: "none",
+    color: "#0D0D0D",
+    cursor: "pointer",
+    fontSize: "14px",
+    fontWeight: 600,
+    transition: "all 0.2s",
+  },
+  
+  paginationBtnDisabled: {
+    background: "rgba(255,255,255,0.1)",
+    color: "#666",
+    cursor: "not-allowed",
+  },
+  
+  pageInfo: {
+    color: "#fff",
+    fontSize: "14px",
+    fontWeight: 500,
+    minWidth: "80px",
+    textAlign: "center",
   },
 };
